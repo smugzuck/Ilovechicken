@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html>
+  <head>
+      <meta charset="UTF-8">
+      
+      <title id="title">Home - Dunkin's Games</title>
+      <link rel="shortcut icon" type="image/png" href="images/favicon.png">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+      <script src="https://unpkg.com/@ruffle-rs/ruffle"></script>
+      <script src="coi-serviceworker.js"></script>
+  </head>
+  <style>
+    .Fantasy {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      color: rgb(255, 255, 255);
+      -webkit-text-stroke-width: 1px;
+      -webkit-text-stroke-color: rgb(0, 0, 0);
+    }
+    .grid-container {
+      display: grid;
+      grid-template-columns: repeat(4, 150px);
+      padding: 20px;
+      column-gap: 25px;
+      row-gap: 35px;
+      justify-content: center;
+    }
+    .grid-item {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      font-size: 20px;
+      background-color: darkgray;
+      color: white;
+    }
+    .grid-item:hover {
+      background-color: #7acca2;
+      transition: .2s all;
+    }
+    .grid-item-broken {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      font-size: 20px;
+      background-color: gray;
+      color: white;
+    }
+    .grid-item-broken:hover {
+      background-color: #cc7a7e;
+      transition: .2s all;
+    }
+    .daTbl {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      background-color: #cccccc;
+      border: 3px solid black;
+      padding: 10px;
+      border-spacing: 20px;
+    }
+    .Button {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      background-color: #cccccc;
+    }
+    .Button:hover {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      background-color: #7acca2;
+      transition: .2s all;
+    }
+    .Button-Broken {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      background-color: #8f8d8d;
+    }
+    .Button-Broken:hover {
+      font-family: "Fantasy", Helvetica, sans-serif;
+      background-color: #cc7a7e;
+      transition: .2s all;
+    }
+    .menuButton:hover {
+      color: #e6fff2;
+      transition: .2s all;
+    }
+    .fullscreenButton:hover{
+      background-color: #7acca2;
+      transition: .2s all;
+    }
+    .keepAnim{
+      animation-duration: 0.15s;
+      animation-timing-function: linear;
+      animation-fill-mode: forwards;
+    }
+    @keyframes closeMenuBackground {
+      100%  {
+        opacity: 0;
+      }
+    }
+    @keyframes openMenuBackground {
+      100% {
+        opacity: 0.5;
+      }
+    }
+    @keyframes closeMainMenu {
+      100% {
+        left: -500px;
+        opacity: 0;
+      }
+    }
+    @keyframes openMainMenu {
+      100% {
+        left: 0px;
+        opacity: 1;
+      }
+    }
+  </style>
+  <body background="images/background.png" style="margin: 0px; width: 100vw; height: 100vh; justify-content: center;">
+    <img id="menuIcon" class="menuButton" onclick="openOverlayMenu()" src="images/menu-icon.png" width="50" height="50" style="position: fixed; z-index: 1; bottom: 2%; left: 1%; display: block;">
+    <div id="Variables" style="display: none;">
+      <input type="text" id="GAMEURL" value=""></input>
+      <input type="text" id="GAMETYPE" value=""></input>
+    </div>
+    <div id="OverlayBody" style="position: fixed; z-index: -1;">
+      <div id="OverlayBackground" class="keepAnim" onclick="closeOverlayMenu()" style="position: fixed; z-index: -1; bottom: 0; top: 0; left: 0; right: 0; width: 100%; height: 100%; background-color:black; opacity: 0;">
+        
+      </div>
+      <div id="OverlayMainMenu" class="keepAnim" style="position: fixed; z-index: -1; overflow-y: auto; top: 0; left: -500px; width: 35%; height: 100%; background-image: url('images/menu-background.png'); opacity: 0;">
+        <center>
+            <strong>
+              <p class="Fantasy" style="font-size: 32px;">Main Menu</p>
+            </strong>
+            <div id="DaMainMenu" class="Fantasy" style="width: 100%; height: 50%; top: 5%; left: 50%;">
+              
+            </div>
+        </center>
+      </div>
+    </div>
+    <div id="MainText" class="Fantasy">
+      <center>
+        <strong>
+          <br><br>
+          <a style="font-size: 32px;" href="#" onclick="showMainBody(false)">Dunkin's Games</a>
+          <p id="subTEXT" style="font-size: 24px;"></p>
+        </strong>
+      </center>
+    </div>
+    <div id="MainBody" style="display: none;">
+      <center>
+        <div style="display: flex; justify-content: center;">
+          <div id="ChartBody">
+            <div style="border-color: black; border-width: 3.5px; border-style: solid; height: 650px; overflow-y: scroll;">
+              <div id="DaChart" class="grid-container">
+                
+              </div>
+            </div>
+          </div>
+          <div id="MiscBody" style="padding: 18px; font-family: sans-serif;">
+              <input type="text" id="searchBox" placeholder="Search Game..." onchange="makeList()"></input>
+              <br>
+              <select id="listSort" size="1"  onchange="makeList()">
+                <option value="New-Old">Sort By: Newest To Oldest</option>
+                <option value="Old-New">Sort By: Oldest To Newest</option>
+                <option value="A-Z">Sort By: A To Z</option>
+                <option value="Z-A">Sort By: Z To A</option>
+              </select>
+              <br>
+              <select id="listFilter" size="1" onchange="makeList()">
+                <option value="None">Filter By: None</option>
+                <option value="SinglePlayer">Filter By: Single Player Games</option>
+                <option value="LocalMultiplayer">Filter By: Local Multiplayer Games</option>
+                <option value="OnlineMultiplayer">Filter By: Online Multiplayer Games</option>
+              </select>
+              <br><br>
+              <button id="surpriseMe" class="Button" onclick="surpriseMe(false);">Surprise Me!</button>
+              <br>
+              <button class="Button-Broken" onclick="clearFavs();"> Clear Favorites</button>
+              <br><br>
+              <strong>
+              <center><a style="color: black; font-size: 18px">Favorite Games</a></center>
+              </strong>
+              <br>
+              <div id="FavoritesBody" style="height: 425px; border-color: black; border-width: 3.55px; border-style: solid; overflow-y: scroll; column-gap: 15px; padding: 15px 15px;">
+
+              </div>
+          </div>
+        </div>
+      </center>
+    </div>
+    <div id="GameBody" style="display: none;">
+      <center>
+        <div id="GameWindow">
+          
+        </div>
+      </center>
+    </div>
+    <div id="Footer">
+      <center>
+        <strong>
+          <a style="font-size: 12px;" href="https://github.com/realDunkin/dunkingames">Created and Maintained By realDunkin - I Don't Own Any Games Here - Want To Put Some Of These Games On Your Own Page?</a>
+          <br><br>
+          <button id="SuggestionButton" class="Button" onclick="discord_suggestion();" style="font-size: 15px;  display: block;">Suggest A Game</button>
+          <button id="BugButton" class="Button" onclick="discord_bug_report();" style="font-size: 15px;  display: none;">Report An Issue</button>
+        </strong>
+      </center>
+    </div>
+    <script>
+      function openOverlayMenu() {
+        menuOpen = true
+        document.getElementById("OverlayBody").style.zIndex = "1";
+        document.getElementById("OverlayBackground").style.zIndex = "2";
+        document.getElementById("OverlayMainMenu").style.zIndex = "3";
+        document.getElementById("OverlayBackground").style.animationName = "openMenuBackground";
+        document.getElementById("OverlayMainMenu").style.animationName = "openMainMenu";
+      }
+      function closeOverlayMenu() {
+        menuOpen = false
+        document.getElementById("OverlayBackground").style.animationName = "closeMenuBackground";
+        document.getElementById("OverlayMainMenu").style.animationName = "closeMainMenu";
+        document.getElementById("OverlayBody").style.zIndex = "-1";
+        document.getElementById("OverlayBackground").style.zIndex = "-1";
+        document.getElementById("OverlayMainMenu").style.zIndex = "-1";
+      }
+      function discord_suggestion() {
+        let initData = JSON.parse(JSON.stringify(gameData));
+        let webHookURL = initData.webhooks[0].url
+        let person = prompt("Please enter the website url of the game! :)", "");
+        if (person == null || person == "") {
+          console.log("Failed To Send Suggestion");
+        }
+        else {
+          console.log("Sending Suggestion");
+          const myHeaders = new Headers();
+          myHeaders.append("Content-Type", "application/json");
+
+          fetch(webHookURL, {
+            method: "POST",
+            body: JSON.stringify({
+            "content": "",
+            "tts": false,
+            "embeds": [
+              {
+                "id": 583052741,
+                "description": "",
+                "fields": [
+                  {
+                    "id": 169653019,
+                    "name": "URL:",
+                    "value": "[Game Link](" + person + ")",
+                    "inline": true
+                  }
+                ],
+                "title": "Game Suggestion!",
+                "color": 65393
+              }
+            ],
+            "components": [],
+            "actions": {}
+          }),
+            headers: myHeaders,
+          });
+        }
+      }
+
+      function discord_bug_report() {
+        let initData = JSON.parse(JSON.stringify(gameData));
+        let webHookURL = initData.webhooks[1].url;
+        let gameName = document.getElementById("subTEXT").innerHTML;
+        let gameURL = document.getElementById("GAMEURL").value;
+        let thisURL = window.location.href;
+        let person = prompt("Please describe whats wrong with this game :(", "");
+        if (person == null || person == "") {
+          console.log("Failed To Send Suggestion");
+        }
+        else {
+          console.log("Sending Suggestion");
+
+          const myHeaders = new Headers();
+          myHeaders.append("Content-Type", "application/json");
+
+          fetch(webHookURL, {
+            method: "POST",
+            body: JSON.stringify({
+            "content": "",
+            "tts": false,
+            "embeds": [
+              {
+                "id": 583052741,
+                "title": "Bug Report",
+                "description": person,
+                "color": 16711680,
+                "thumbnail": {
+                  "url": window.location.origin + window.location.pathname + "images/thumbnails/" + gameURL + ".png"
+                },
+                "fields": [
+                  {
+                    "id": 169653019,
+                    "name": gameName + ":",
+                    "value": "[Game URL](" + thisURL + ")",
+                    "inline": true
+                  }
+                ]
+              }
+            ],
+            "components": [],
+            "actions": {}
+          }),
+            headers: myHeaders,
+          });
+        }
+      }
+
+      function viewFilter(filterName){
+        document.getElementById("listFilter").value = filterName;
+        showMainBody(false)
+      }
+
+      function showMainBody(fromMenu){
+        if(fromMenu === true){
+          closeOverlayMenu();
+        }
+        document.getElementById("MainBody").style.display = "block";
+        document.getElementById("GameBody").style.display = "none";
+        document.getElementById("SuggestionButton").style.display = "block";
+        document.getElementById("BugButton").style.display = "none";
+
+        document.getElementById("MenuPart-ActiveGame").style.display = "none";
+
+        document.getElementById("title").innerHTML = "Home - Dunkin's Games";
+        document.getElementById("subTEXT").innerHTML = "No Ads, Just Games!";
+        if (document.getElementById("GAMEURL").value != ""){
+          document.getElementById("GameElement").remove();
+          document.getElementById("GAMEURL").value = "";
+          document.getElementById("GAMETYPE").value = "";
+          document.getElementById("GameWindow").innerHTML = "";
+        }
+        document.getElementById("MainText").scrollIntoView({ behavior: 'smooth'})
+        makeList();
+      }
+
+      function switchGameMenu(urlString){
+        closeOverlayMenu();
+        document.getElementById("MainBody").style.display = "none";
+        document.getElementById("GameBody").style.display = "none";
+        document.getElementById("SuggestionButton").style.display = "none";
+        document.getElementById("BugButton").style.display = "none";
+        
+        if(document.getElementById("GAMEURL").value != ""){
+          document.getElementById("GameElement").remove();
+          document.getElementById("GameWindow").innerHTML = "";
+        }
+        
+        document.getElementById("GAMEURL").value = urlString;
+        newURL = window.location.origin + "/dunkingames/"
+        window.location.href = newURL + "#" + urlString;
+        showGameBody();
+      }
+      function setURL(urlString){
+        document.getElementById("GAMEURL").value = urlString;
+        curURL = window.location.href.replace("#", "");
+        newURL = window.location.origin + "/dunkingames/"
+        console.log(curURL + " === " + newURL);
+        if(curURL === newURL){
+          window.location.href = newURL + "#" + urlString;
+          console.log("yes");
+        }
+        showGameBody();
+      }
+      function clearList(){
+        document.getElementById("DaChart").innerHTML = "";
+      }
+      function clearFavs(){
+        localStorage.setItem("favoriteGames", "")
+        tempFaves = localStorage.getItem("favoriteGames")
+
+        console.log("Favorites Cleared")
+        refreshFavs()
+      }
+      function refreshFavs(){
+        document.getElementById("FavoritesBody").innerHTML = "";
+
+        tempFaves = localStorage.getItem("favoriteGames")
+        console.log(tempFaves)
+        if(tempFaves !== null){
+          allFaves = tempFaves.split(";").reverse()
+          console.log(allFaves)
+
+          let = toAppend = ""
+          console.log(allFaves.length)
+
+          if(allFaves.length <= 1){
+            toAppend += '<br><center><a style="color: red; font-size: 21px">No Games Favorited!</a></center>'
+          }
+          else{
+            for(let index2 in allFaves){
+              let actualData = ""
+              for(let index in gameData.games) {
+                if(gameData.games[index].url === allFaves[index2]){
+                  actualData = gameData.games[index]
+                }
+              }
+              console.log(actualData)
+              if(actualData !== ""){
+                onClickk = "setURL('" + actualData.url + "')"
+                if(actualData.isWorking){
+                  toAppend += '<div style="justify-content: space-between; border-color: black; border-width: 5px; border-style: solid; display: flex; width: 250px; height: 100px; padding: 5px 5px; cursor:pointer;" class="grid-item" onclick="' + onClickk + '"><img src="images/thumbnails/' + actualData.url + '.png" width="100" height="100"><div style="-ms-transform: translateY(40%); transform: translateY(40%);"><a>' + actualData.name + '</a></div><a width="0" height="0"></a></div><br>'
+                }
+                else{
+                  toAppend += '<div style="justify-content: space-between; border-color: black; border-width: 5px; border-style: solid; display: flex; width: 250px; height: 100px; padding: 5px 5px; cursor:not-allowed;" class="grid-item-broken"><img src="images/thumbnails/' + actualData.url + '.png" width="100" height="100"><div style="-ms-transform: translateY(40%); transform: translateY(40%);"><a>' + actualData.name + '</a></div><a width="0" height="0"></a></div><br>'
+                }
+              }
+            }
+          }
+          document.getElementById("FavoritesBody").insertAdjacentHTML('beforeend', toAppend);
+        }
+        else{
+          localStorage.setItem("favoriteGames", "")
+          refreshFavs()
+        }
+      }
+      function checkIfFav(url){
+        let alrThere = false
+        for(let index in allFaves){
+          if(allFaves[index] == url){
+            alrThere = true
+          }
+        }
+        return alrThere
+      }
+      function updateFavoriteButton(url){
+        let alrThere = checkIfFav(url)
+        if(alrThere){
+          document.getElementById("FavoriteGameButton").src = "images/favorited-icon.png"
+        }
+        else{
+          document.getElementById("FavoriteGameButton").src = "images/favorite-icon.png"
+        }
+      }
+      function removeFromFav(url){
+        tempFaves = localStorage.getItem("favoriteGames")
+        allFaves = tempFaves.split(";")
+
+        let newAllFaves = allFaves.filter(item => item !== url);
+        let newFaves = ""
+
+        for(let index in newAllFaves){
+          if(newAllFaves[index] !== ""){
+            newFaves += newAllFaves[index] + ";"
+          }
+        }
+        localStorage.setItem("favoriteGames", newFaves)
+        tempFaves2 = localStorage.getItem("favoriteGames")
+
+        allFaves2 = tempFaves2.split(";")
+        console.log(allFaves2)
+
+        refreshFavs()
+      }
+      function addToFav(url){
+        tempFaves = localStorage.getItem("favoriteGames")
+        allFaves = tempFaves.split(";")
+
+        let alrThere = checkIfFav(url)
+        let newFaves = tempFaves
+
+        if(alrThere === false){
+          urrrlll = url + ";"
+          newFaves += urrrlll
+          localStorage.setItem("favoriteGames", newFaves)
+        }
+
+        tempFaves2 = localStorage.getItem("favoriteGames")
+        allFaves2 = tempFaves2.split(";")
+        console.log(allFaves2)
+
+        refreshFavs()
+      }
+      function pressFavorite(url){
+        let alrThere = checkIfFav(url)
+        if(alrThere){
+          removeFromFav(url)
+        }
+        else{
+          addToFav(url)
+        }
+        updateFavoriteButton(url)
+      }
+      function surpriseMe(fromMenu){
+        let urlList = [];
+        let maxNum = 0;
+        for (let index in gameData.games) {
+            if(gameData.games[index].isWorking){
+              urlList.push(gameData.games[index].url);
+              maxNum += 1;
+            }
+        }
+        randomNum = Math.floor(Math.random() * maxNum);
+        
+        if(fromMenu === false){
+          setURL(urlList[randomNum]);
+        }
+        else{
+          switchGameMenu(urlList[randomNum]);
+        }
+      }
+      function matchSearch(data){
+        let jsonData = JSON.parse(JSON.stringify(data));
+        let max = data.games.length;
+        let removed = 0;
+        searchValue = document.getElementById("searchBox").value.toLowerCase();
+        tagValue = document.getElementById("listFilter").value;
+        if(tagValue !== "None"){
+          for(let index in data.games) {
+            let dataUrl = data.games[index].url;
+            let dataTags = data.games[index].tags;
+            let removeData = true;
+            for(let tIndex in dataTags){
+             if(dataTags[tIndex] === tagValue){
+               removeData = false;
+             }
+            }
+            if (removeData === true){
+             for(let index2 in jsonData.games){
+                let jsonDataUrl = jsonData.games[index2].url
+                if(dataUrl === jsonDataUrl){
+                  delete jsonData.games[index2];
+                  removed += 1;
+                }
+              } 
+            }
+          }
+        }
+        if(searchValue != ""){
+          for (let index in data.games) {
+            let dataName = data.games[index].name.toLowerCase()
+            if (dataName.includes(searchValue) === false) {
+                for (let index2 in jsonData.games) {
+                  let jsonName = jsonData.games[index2].name.toLowerCase();
+                  if (jsonName === dataName){
+                    delete jsonData.games[index2];
+                    removed += 1;
+                  }
+                }
+            }
+          }
+        }
+        console.log("The Ending Data:");
+        console.log(jsonData);
+        console.log("Filtered For: " + searchValue + " | Total Before: " + max + " | Total After: " + (max - removed) + " | Total Removed: " + removed);
+        return jsonData;
+      }
+      function sortByNewOld(a, b) {
+        if (a.id > b.id) {
+          return -1;
+        }
+        if (a.id < b.id) {
+          return 1;
+        }
+        return 0;
+      }
+      function sortByOldNew(a, b) {
+        if (a.id < b.id) {
+          return -1;
+        }
+        if (a.id > b.id) {
+          return 1;
+        }
+        return 0;
+      }
+      function sortByAZ(a, b) {
+        if (a.name.toLowerCase() < b.name.toLowerCase()) {
+          return -1;
+        }
+        if (a.name.toLowerCase() > b.name.toLowerCase()) {
+          return 1;
+        }
+        return 0;
+      }
+      function sortByZA(a, b) {
+        if (a.name.toLowerCase() > b.name.toLowerCase()) {
+          return -1;
+        }
+        if (a.name.toLowerCase() < b.name.toLowerCase()) {
+          return 1;
+        }
+        return 0;
+      }
+      function makeMenuList() {
+        let initData = JSON.parse(JSON.stringify(gameData));
+        initData.games.sort(sortByAZ);
+        let parsestring = '<div id="MenuPart-Main"><strong><p style="font-size: 26px;">---- Main ----</p></strong><button style="font-size: 18px;" class="Button" onclick="showMainBody(true);">Home</button><br><br><button style="font-size: 18px;" class="Button" onclick="surpriseMe(true);">Random Game</button><br><br><button class="Button" onclick="discord_suggestion();" style="font-size: 18px;">Suggest A Game</button></div>';
+        let parsestring1 = '<div id="MenuPart-ActiveGame" style="display: none;"><strong><p style="font-size: 26px;">---- Game Options ----</p></strong><button class="Button" onclick="discord_bug_report();" style="font-size: 18px;">Report An Issue</button><br><br><button class="Button" onclick="openFullscreen(true);" style="font-size: 18px;">Fullscreen</button><br<br></div>'
+        let parsestring2 = '<div id="MenuPart-AllGames"><strong><p style="font-size: 26px;">---- All Games ----</p></strong>'
+        for (let index in initData.games) {
+            daUrl = "switchGameMenu('" + initData.games[index].url + "')";
+            if(initData.games[index].isWorking){
+              parsestring2 += '<button style="font-size: 18px;" class="Button" onclick="' + daUrl + '">' + initData.games[index].name + '</button><br><br>';
+            }
+            else{
+              parsestring2 += '<button style="font-size: 18px;" class="Button-Broken"><del>' + initData.games[index].name + '</del></button><br><br>';
+            }
+        }
+        parsestring2 += '<br><br></div>'
+
+        document.getElementById("DaMainMenu").insertAdjacentHTML('beforeend', parsestring);
+        document.getElementById("DaMainMenu").insertAdjacentHTML('beforeend', parsestring1);
+        document.getElementById("DaMainMenu").insertAdjacentHTML('beforeend', parsestring2);
+      }
+      function makeList(){
+        clearList();
+        let initData = JSON.parse(JSON.stringify(gameData));
+        sortValue = document.getElementById("listSort").value;
+        switch (sortValue) {
+          case "New-Old":
+            initData.games.sort(sortByNewOld);
+            console.log("Sorted By: Newest To Oldest");
+            break;
+          case "Old-New":
+            initData.games.sort(sortByOldNew);
+            console.log("Sorted By: Oldest To Newest");
+            break;
+          case "A-Z":
+            initData.games.sort(sortByAZ);
+            console.log("Sorted By: A To Z");
+            break;
+          case "Z-A":
+            initData.games.sort(sortByZA);
+            console.log("Sorted By: Z To A");
+            break;
+          default:
+            console.log("Sorted By: None");
+            break;
+        }
+        copyData = matchSearch(initData);
+        for (let index in copyData.games) {
+            daUrl = 'setURL("' + copyData.games[index].url + '")';
+            imgUrl = copyData.games[index].name + " Thumbnail";
+            parsestring = "";
+            if(copyData.games[index].isWorking){
+              parsestring = "<div style='border-color: black; border-width: 5px; border-style: solid; cursor:pointer;' class='grid-item' onclick='" + daUrl + "'><img src='images/thumbnails/" + copyData.games[index].url + ".png' width='100' height='100' style='padding: 15px;'><a>" + copyData.games[index].name + "</a></div>";
+            }
+            else{
+              parsestring = "<div style='border-color: black; border-width: 5px; border-style: solid; cursor:not-allowed;' class='grid-item-broken'><img src='images/thumbnails/" + copyData.games[index].url + ".png' width='100' height='100' style='padding: 15px;'><del>" + copyData.games[index].name + "</del></div>";  
+            }
+            document.getElementById("DaChart").insertAdjacentHTML('beforeend', parsestring);
+        }
+      }
+      function fullscreenchanged(event) {
+        if (document.fullscreenElement){
+          console.log("Entered Fullscreen Somewhere")
+        }
+        else {
+          console.log("Leaving Fullscreen Somewhere")
+          url = window.location.href;
+          url = url.replace("#fullscreen", "");
+          window.location.href = url;
+        }
+      }
+      function openFullscreen(fromMenu) {
+        if(fromMenu === true){
+          closeOverlayMenu();
+        }
+        let GAMETYPE = document.getElementById("GAMETYPE").value;
+        switch (GAMETYPE) {
+          case "flash":
+            console.log("Fullscreen Flash Content");
+            document.getElementById("GameElement").enterFullscreen();
+            break;
+          case "html5":
+            console.log("Fullscreen HTML5 Content");
+            document.getElementById("GameElement").requestFullscreen();
+              break;
+          default:
+            console.log("Do Nothing");
+            break;
+        }
+      }
+      function showGameBody(){
+        document.getElementById("MainBody").style.display = "none";
+        document.getElementById("GameBody").style.display = "block";
+        document.getElementById("SuggestionButton").style.display = "none";
+        document.getElementById("BugButton").style.display = "block";
+
+        document.getElementById("MenuPart-ActiveGame").style.display = "block";
+        
+        let url = document.getElementById("GAMEURL").value;
+        console.log(url);
+        let matched = false;
+        let index = 0;
+        for (let bindex = 0; bindex < gameData.games.length; bindex++) {
+          if (url == gameData.games[bindex].url) {
+            matched = true;
+            index = bindex;
+          }
+        }
+        if(matched){
+          console.log("Matched");
+          name = gameData.games[index].name;
+          document.getElementById("title").innerHTML = name + " - Dunkin's Games";
+          document.getElementById("subTEXT").innerHTML = "";
+          let parsestring = "";
+          let descstring = "";
+          let tempwidth = 500;
+          let tempDesc = "Description for " + name + " was not specified."
+          let tagstring = ""
+          let fullscreenstring = "<img src='images/fullscreen-icon.png' width='35' height='35' style='padding: 15px 20px; cursor:pointer;' onclick='openFullscreen(false);' class='fullscreenButton'>"
+          if(gameData.games[index].isWorking){
+            switch (gameData.games[index].data.gameType){
+              case "flash":
+                parsestring = '<object value="flash" name="GameElement" id="GameElement" type="application/x-shockwave-flash" data="games/' + gameData.games[index].data.gameFile + '" width="' + gameData.games[index].data.width + '" height="' + gameData.games[index].data.height + '"><param name="allowScriptAccess" value="sameDomain" /><param id="MovieValue" name="movie" value="games/' + gameData.games[index].data.gameFile + '" /><param name="quality" value="best" /><param name="play" value="true" /><param name="loop" value="true" /><param name="wmode" value="window" /><param name="scale" value="showall" /><param name="menu" value="false" /><param name="devicefont" value="false" /><param name="salign" value="" /><param name="allowScriptAccess" value="sameDomain" /><param name="allowFullScreen" value="true" /></object>';
+                console.log("This A Flash Game");
+                break;
+              case "html5":
+                parsestring = '<div value="html5" name="GameElement" id="GameElement" style="width:' + gameData.games[index].data.width + 'px; height:' + gameData.games[index].data.height + 'px;" bis_skin_checked="1"><iframe id="iframe" width="100%" height="100%" src=games/' + gameData.games[index].url + '/' + gameData.games[index].data.gameFile + ' tabindex="0" scrolling="no" style="border: none; overflow: hidden" allowfullscreen webkitallowfullscreen mozallowfullscreen></iframe></div>';
+                console.log("This A HTML5 Game");
+                break;
+              default:
+                console.log("This Nothing");
+                break;
+            }
+            if(gameData.games[index].description != ""){
+              tempDesc = gameData.games[index].description
+            }
+            tempwidth = gameData.games[index].data.width;
+          }
+          else{
+            fullscreenstring = ""
+            parsestring = '<img id="GameElement" src="images/fixing.png" alt="Look At Him Go!" width="500" height="350"><br><br><a style="color: white; font-size: 32px;">Sorry, ' + name + ' is not Working Currently...</a>';
+          }
+          for (let i = 0; i < gameData.games[index].tags.length; i++) {
+            console.log("Got Tag Named: " + gameData.games[index].tags[i]);
+            functext = 'viewFilter("' + gameData.games[index].tags[i] + '")'
+            tagstring += "<button style='font-size: 12px;' onclick='" + functext + "';'>" + gameData.games[index].tags[i] +"</button>";
+          }
+          funcFav = 'pressFavorite("' + url + '")'
+          titlestring = "<div style='border-color: black; border-width: 5px; border-style: solid; background-color: lightgray; font-size: 24px; width:" + tempwidth + "px; height:fit-content; display: flex; justify-content: space-between;'><strong style='padding: 15px 15px'><a style='text-wrap: wrap;'>" + name + "</a></strong><div style='display: flex;'><img src='' width='35' height='35' style='padding: 15px 20px; cursor:pointer;' onclick='" + funcFav + ";' class='fullscreenButton' id='FavoriteGameButton'>" + fullscreenstring + "</div></div>";
+          descstring = "<br><br><div style='border-color: black; border-width: 5px; border-style: solid; background-color: darkgray; width:" + tempwidth + "px; height:fit-content;'><strong><br><a style='font-size: 20px;'>Description</a></strong><br><br><a style='text-wrap: wrap;'>" + tempDesc + "</a><br><br><strong><br><a style='font-size: 20px;'>Tags</a></strong><br><br><div>" + tagstring + "</div></div>"
+          
+          document.getElementById("GameWindow").insertAdjacentHTML('beforeend', parsestring);
+          document.getElementById("GameWindow").insertAdjacentHTML('beforeend', titlestring);
+          document.getElementById("GameWindow").insertAdjacentHTML('beforeend', descstring);
+          document.getElementById("GAMETYPE").value = gameData.games[index].data.gameType;
+          document.getElementById("subTEXT").scrollIntoView({ behavior: 'smooth'})
+          updateFavoriteButton(url)
+          console.log("Done.");
+        }
+        else{
+          console.log("Error");
+          descstring = "<table class='daTbl'><tr><th style='font-size: 24px;'>Oops!</th></tr><tr><td style='font-size: 16px;'>Something went wrong. Either this game URL has changed or it does not exist anymore, sorry about that!</td></tr></table>";
+          document.getElementById("title").innerHTML = "Error - Dunkin's Games";
+          parsestring = '<img id="GameElement" src="images/hmm.png" alt="Hmm..." width="500" height="500">';
+          document.getElementById("GameWindow").insertAdjacentHTML('beforeend', parsestring);
+          document.getElementById("GameWindow").insertAdjacentHTML('beforeend', descstring);
+          document.getElementById("subTEXT").scrollIntoView({ behavior: 'smooth'})
+        }	
+      }
+      var gameData = {};
+      let menuOpen = false;
+      
+      fetch("gameData.json").then(response => response.json()).then(data => {
+        gameData = data;
+        makeMenuList();
+        refreshFavs();
+        let urlLocation = window.location.href;
+        urlLocation = urlLocation.split("/");
+        if(urlLocation[urlLocation.length - 1].includes("#") === true){
+          urlLocation2 = urlLocation[urlLocation.length - 1]
+          fullscreenchanged(null);
+          final = urlLocation2.split("#");
+          if (final[final.length - 1] === ""){
+            showMainBody(false);
+          }
+          else{
+            if(final[final.length - 1] === "fullscreen"){
+              setURL(final[final.length - 2]);
+            }
+            else{
+              setURL(final[final.length - 1]);
+            }
+          }
+        }
+        else{
+          showMainBody(false);
+        }
+        document.addEventListener("fullscreenchange", fullscreenchanged);
+      }) 
+      document.addEventListener("keydown", 
+      function (event) {
+        sBoxer = document.getElementById("searchBox");
+        foccus = document.activeElement
+        console.log("Curr Document Focus = " + foccus);
+        if(foccus != sBoxer) {
+          event.preventDefault();
+          if (event.key === "`") {
+              if (menuOpen === false){
+                openOverlayMenu();
+              }
+              else{
+                closeOverlayMenu();
+              }
+          }
+          else if (event.key === "f"){
+            if (document.getElementById("GAMEURL").value != ""){
+              if(menuOpen === true){
+                openFullscreen(true)
+              }
+              else{
+                openFullscreen(false)
+              }
+            }
+          }
+        }
+      }); 
+    </script>
+  </body>
+</html>
